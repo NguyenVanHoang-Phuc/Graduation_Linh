@@ -1,175 +1,173 @@
 "use client";
 
 import { useState } from "react";
-import { CeremonyInfo, AttendanceStatus } from "@/types";
-import { submitRsvp } from "@/lib/api";
 import {
-  CheckCircle2,
-  Mail,
-  MessageSquare,
-  Phone,
-  Send,
   Sparkles,
+  Send,
   User,
+  Phone,
+  Mail,
+  Users,
+  MessageSquare,
+  CheckCircle2,
+  Calendar,
+  Heart,
 } from "lucide-react";
+import { CeremonyInfo, CreateRsvpRequest, AttendanceStatus, GuestRsvp } from "@/types";
+import { submitRsvp } from "@/lib/api";
+import ConfirmationCard from "./DigitalInvitationCard";
+import { triggerGraduationConfetti } from "./ConfettiEffect";
 
 interface RsvpSectionProps {
   ceremony: CeremonyInfo;
   onRsvpSuccess?: () => void;
 }
 
-export default function RsvpSection({ ceremony, onRsvpSuccess }: RsvpSectionProps) {
+export default function RsvpSection({
+  ceremony,
+  onRsvpSuccess,
+}: RsvpSectionProps) {
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
-  const [attendanceStatus, setAttendanceStatus] = useState<AttendanceStatus>("Attending");
+  const [attendanceStatus, setAttendanceStatus] =
+    useState<AttendanceStatus>("Attending");
   const [numberOfGuests, setNumberOfGuests] = useState(1);
   const [notes, setNotes] = useState("");
+
   const [loading, setLoading] = useState(false);
-  const [submittedCode, setSubmittedCode] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submittedRsvp, setSubmittedRsvp] = useState<GuestRsvp | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+
     if (!fullName.trim()) {
-      setErrorMessage("Vui lòng nhập họ và tên của bạn.");
+      setError("Vui lòng nhập họ và tên của bạn.");
       return;
     }
-    setLoading(true);
-    setErrorMessage("");
 
+    setLoading(true);
     try {
-      const res = await submitRsvp({
+      const payload: CreateRsvpRequest = {
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim() || undefined,
         email: email.trim() || undefined,
         attendanceStatus,
-        numberOfGuests: attendanceStatus === "NotAttending" ? 0 : numberOfGuests,
+        numberOfGuests:
+          attendanceStatus === "NotAttending" ? 0 : numberOfGuests,
         notes: notes.trim() || undefined,
-      });
+      };
 
+      const res = await submitRsvp(payload);
       if (res.success && res.data) {
-        setSubmittedCode(res.data.checkInCode);
+        setSubmittedRsvp(res.data);
+        triggerGraduationConfetti();
         if (onRsvpSuccess) onRsvpSuccess();
       } else {
-        setErrorMessage(res.message || "Có lỗi xảy ra, vui lòng thử lại.");
+        setError(res.message || "Gửi phản hồi thất bại. Vui lòng thử lại!");
       }
     } catch {
-      setErrorMessage("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+      setError("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
     } finally {
       setLoading(false);
     }
   };
 
+  const handleReset = () => {
+    setSubmittedRsvp(null);
+    setFullName("");
+    setPhoneNumber("");
+    setEmail("");
+    setNotes("");
+    setNumberOfGuests(1);
+    setAttendanceStatus("Attending");
+  };
+
   return (
-    <section id="rsvp" className="py-8 px-4 sm:px-6">
-      <div className="max-w-2xl lg:max-w-3xl mx-auto">
-        <div className="steel-card p-6 sm:p-10 md:p-12">
-          
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#eef6fb] text-[#204b73] mb-4 shadow-inner">
-              <Sparkles className="w-7 h-7" />
-            </div>
-            <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#1c3c5a] uppercase tracking-wide">
-              XÁC NHẬN THAM DỰ (RSVP)
-            </h3>
-            <p className="text-xs sm:text-sm text-[#526e88] mt-2 max-w-md mx-auto">
-              Sự hiện diện của bạn là niềm vinh hạnh và hạnh phúc to lớn đối với Linh và gia đình!
-            </p>
+    <section id="rsvp" className="py-24 relative">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+        {/* Section Header */}
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#181c21] border border-[#dfb773]/30 text-[#dfb773] text-xs font-bold uppercase tracking-wider mb-3 shadow-md">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Phản Hồi Tham Dự</span>
           </div>
+          <h2 className="text-3xl sm:text-4xl font-serif-luxury font-bold text-white mb-3">
+            Xác Nhận Tham Dự
+          </h2>
+          <p className="text-xs sm:text-sm text-[#eedec2]/80 max-w-lg mx-auto">
+            Sự có mặt của bạn là niềm vinh hạnh to lớn đối với Phúc và gia đình. Xin vui lòng gửi phản hồi trước ngày tổ chức để ban tổ chức chuẩn bị chu đáo nhất!
+          </p>
+        </div>
 
-          {submittedCode ? (
-            <div className="bg-[#f0fdf4] border border-green-200 rounded-3xl p-8 text-center space-y-5 animate-in fade-in zoom-in-95">
-              <div className="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto shadow-inner">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <div>
-                <h4 className="text-lg sm:text-xl font-bold text-green-800">
-                  Gửi xác nhận thành công!
-                </h4>
-                <p className="text-sm text-green-700 mt-1.5">
-                  Cảm ơn bạn <span className="font-bold">{fullName}</span> đã gửi phản hồi tham dự.
-                </p>
-              </div>
-
-              <div className="bg-white rounded-2xl p-5 border border-green-100 shadow-md max-w-sm mx-auto">
-                <span className="text-xs text-slate-500 font-semibold block uppercase tracking-wider">
-                  MÃ VÉ MỜI CỦA BẠN
-                </span>
-                <span className="text-3xl font-black text-[#1c3c5a] tracking-widest block mt-1.5">
-                  {submittedCode}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSubmittedCode(null);
-                  setFullName("");
-                  setPhoneNumber("");
-                  setNotes("");
-                }}
-                className="text-sm text-[#204b73] font-bold hover:underline pt-2 block mx-auto"
-              >
-                Gửi phản hồi khác
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {errorMessage && (
-                <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">
-                  {errorMessage}
+        {/* Dynamic Display: Form or Confirmation Card */}
+        {submittedRsvp ? (
+          <ConfirmationCard
+            rsvp={submittedRsvp}
+            ceremony={ceremony}
+            onReset={handleReset}
+          />
+        ) : (
+          <div className="glass-card-gold rounded-3xl p-6 sm:p-10 border border-[#e5d0ac]/25 shadow-2xl">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {error && (
+                <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm animate-shake">
+                  {error}
                 </div>
               )}
 
               {/* Full Name */}
               <div>
-                <label className="block text-xs sm:text-sm font-bold text-[#1c3c5a] uppercase tracking-wider mb-2">
-                  Họ và tên của bạn <span className="text-red-500">*</span>
+                <label className="block text-xs font-bold text-[#eedec2] uppercase tracking-wider mb-2">
+                  Họ và tên của bạn <span className="text-[#dfb773]">*</span>
                 </label>
                 <div className="relative">
-                  <User className="w-5 h-5 text-[#7b9ab8] absolute left-4 top-1/2 -translate-y-1/2" />
+                  <User className="w-4 h-4 text-[#c5a880] absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="VD: Nguyễn Văn A"
-                    className="w-full bg-[#f8fbfe] border border-[#c3e8fa] rounded-2xl pl-12 pr-4 py-3.5 text-sm sm:text-base text-[#1c3c5a] placeholder-slate-400 focus:outline-none focus:border-[#204b73] focus:ring-2 focus:ring-[#204b73]/20 transition"
+                    placeholder="Nhập họ và tên khách mời..."
+                    className="w-full bg-[#101316] border border-[#e5d0ac]/25 rounded-2xl pl-11 pr-4 py-3.5 text-xs sm:text-sm text-slate-100 placeholder-[#eedec2]/40 focus:outline-none focus:border-[#dfb773] transition-all shadow-inner"
                   />
                 </div>
               </div>
 
-              {/* Phone & Email Grid */}
+              {/* Contact Info (Grid 2 cols) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-[#1c3c5a] uppercase tracking-wider mb-2">
-                    Số điện thoại
+                  <label className="block text-xs font-bold text-[#eedec2] uppercase tracking-wider mb-2 flex items-center justify-between">
+                    <span>Số điện thoại</span>
+                    <span className="text-[10px] text-[#c5a880] normal-case font-normal">(Tùy chọn)</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-5 h-5 text-[#7b9ab8] absolute left-4 top-1/2 -translate-y-1/2" />
+                    <Phone className="w-4 h-4 text-[#c5a880] absolute left-4 top-1/2 -translate-y-1/2" />
                     <input
                       type="tel"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="0912..."
-                      className="w-full bg-[#f8fbfe] border border-[#c3e8fa] rounded-2xl pl-12 pr-4 py-3.5 text-sm sm:text-base text-[#1c3c5a] placeholder-slate-400 focus:outline-none focus:border-[#204b73] focus:ring-2 focus:ring-[#204b73]/20 transition"
+                      placeholder="0912 345 678 (không bắt buộc)"
+                      className="w-full bg-[#101316] border border-[#e5d0ac]/25 rounded-2xl pl-11 pr-4 py-3.5 text-xs sm:text-sm text-slate-100 placeholder-[#eedec2]/40 focus:outline-none focus:border-[#dfb773] transition-all shadow-inner"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-[#1c3c5a] uppercase tracking-wider mb-2">
-                    Email
+                  <label className="block text-xs font-bold text-[#eedec2] uppercase tracking-wider mb-2 flex items-center justify-between">
+                    <span>Địa chỉ Email</span>
+                    <span className="text-[10px] text-[#c5a880] normal-case font-normal">(Tùy chọn)</span>
                   </label>
                   <div className="relative">
-                    <Mail className="w-5 h-5 text-[#7b9ab8] absolute left-4 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-4 h-4 text-[#c5a880] absolute left-4 top-1/2 -translate-y-1/2" />
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="email@..."
-                      className="w-full bg-[#f8fbfe] border border-[#c3e8fa] rounded-2xl pl-12 pr-4 py-3.5 text-sm sm:text-base text-[#1c3c5a] placeholder-slate-400 focus:outline-none focus:border-[#204b73] focus:ring-2 focus:ring-[#204b73]/20 transition"
+                      placeholder="ban@example.com (không bắt buộc)"
+                      className="w-full bg-[#101316] border border-[#e5d0ac]/25 rounded-2xl pl-11 pr-4 py-3.5 text-xs sm:text-sm text-slate-100 placeholder-[#eedec2]/40 focus:outline-none focus:border-[#dfb773] transition-all shadow-inner"
                     />
                   </div>
                 </div>
@@ -177,35 +175,75 @@ export default function RsvpSection({ ceremony, onRsvpSuccess }: RsvpSectionProp
 
               {/* Attendance Options */}
               <div>
-                <label className="block text-xs sm:text-sm font-bold text-[#1c3c5a] uppercase tracking-wider mb-2.5">
-                  Bạn có thể tham dự cùng Linh không? <span className="text-red-500">*</span>
+                <label className="block text-xs font-bold text-[#eedec2] uppercase tracking-wider mb-3">
+                  Bạn có thể tham dự cùng mình không? <span className="text-[#dfb773]">*</span>
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
-                    { id: "Attending", title: "Sẽ đến chung vui 🎉" },
-                    { id: "NotAttending", title: "Rất tiếc mình bận 💌" },
+                    {
+                      id: "Attending",
+                      title: "Tham Dự Toàn Bộ",
+                      desc: "Lễ Trao Bằng & Tiệc Mừng Thân Mật",
+                    },
+                    {
+                      id: "AttendingCeremonyOnly",
+                      title: "Chỉ Dự Buổi Lễ",
+                      desc: "Tại Hội Trường Lễ Tốt Nghiệp",
+                    },
+                    {
+                      id: "AttendingPartyOnly",
+                      title: "Chỉ Dự Tiệc Mừng",
+                      desc: "Giao lưu, chụp ảnh và chung vui",
+                    },
+                    {
+                      id: "NotAttending",
+                      title: "Không Thể Đến",
+                      desc: "Rất tiếc mình bận và xin gửi lời chúc từ xa",
+                    },
                   ].map((opt) => (
                     <button
                       type="button"
                       key={opt.id}
-                      onClick={() => setAttendanceStatus(opt.id as AttendanceStatus)}
-                      className={`p-4 rounded-2xl text-center border text-sm font-bold transition-all ${
+                      onClick={() =>
+                        setAttendanceStatus(opt.id as AttendanceStatus)
+                      }
+                      className={`p-4 rounded-2xl text-left border transition-all ${
                         attendanceStatus === opt.id
-                          ? "bg-[#204b73] text-white border-[#204b73] shadow-md scale-[1.02]"
-                          : "bg-[#f8fbfe] text-[#1c3c5a] border-[#c3e8fa] hover:bg-[#eef6fb]"
+                          ? "bg-[#dfb773]/15 border-[#dfb773] shadow-lg shadow-[#dfb773]/10"
+                          : "bg-[#101316]/70 border-[#e5d0ac]/15 hover:border-[#e5d0ac]/35 text-[#eedec2]/70"
                       }`}
                     >
-                      {opt.title}
+                      <div className="flex items-center justify-between">
+                        <span className={`text-xs sm:text-sm font-bold ${
+                          attendanceStatus === opt.id ? "text-[#fef3c7]" : "text-white"
+                        }`}>
+                          {opt.title}
+                        </span>
+                        <div
+                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                            attendanceStatus === opt.id
+                              ? "border-[#dfb773] bg-[#dfb773]"
+                              : "border-slate-600"
+                          }`}
+                        >
+                          {attendanceStatus === opt.id && (
+                            <div className="w-1.5 h-1.5 rounded-full bg-[#111417]" />
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-[#eedec2]/60 mt-1">
+                        {opt.desc}
+                      </p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Number of Guests */}
+              {/* Number of Guests (+1) */}
               {attendanceStatus !== "NotAttending" && (
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-[#1c3c5a] uppercase tracking-wider mb-2">
-                    Số người tham dự (Bao gồm bạn)
+                  <label className="block text-xs font-bold text-[#eedec2] uppercase tracking-wider mb-2">
+                    Tổng số người tham dự (Bao gồm bạn & người đi cùng)
                   </label>
                   <div className="flex items-center gap-3">
                     {[1, 2, 3, 4, 5].map((num) => (
@@ -213,10 +251,10 @@ export default function RsvpSection({ ceremony, onRsvpSuccess }: RsvpSectionProp
                         type="button"
                         key={num}
                         onClick={() => setNumberOfGuests(num)}
-                        className={`flex-1 py-3 rounded-2xl text-sm font-bold border transition-all ${
+                        className={`w-12 h-12 rounded-2xl font-bold text-sm transition-all ${
                           numberOfGuests === num
-                            ? "bg-[#204b73] text-white border-[#204b73] shadow-md scale-105"
-                            : "bg-[#f8fbfe] text-[#1c3c5a] border-[#c3e8fa] hover:bg-[#eef6fb]"
+                            ? "bg-gradient-to-r from-[#e5d0ac] to-[#dfb773] text-[#111417] shadow-lg shadow-[#dfb773]/20 scale-105"
+                            : "bg-[#101316] text-[#eedec2] border border-[#e5d0ac]/20 hover:border-[#e5d0ac]/40"
                         }`}
                       >
                         {num}
@@ -228,17 +266,17 @@ export default function RsvpSection({ ceremony, onRsvpSuccess }: RsvpSectionProp
 
               {/* Notes */}
               <div>
-                <label className="block text-xs sm:text-sm font-bold text-[#1c3c5a] uppercase tracking-wider mb-2">
-                  Lời nhắn gửi
+                <label className="block text-xs font-bold text-[#eedec2] uppercase tracking-wider mb-2">
+                  Lời nhắn gửi / Ghi chú đặc biệt
                 </label>
                 <div className="relative">
-                  <MessageSquare className="w-5 h-5 text-[#7b9ab8] absolute left-4 top-3.5" />
+                  <MessageSquare className="w-4 h-4 text-[#c5a880] absolute left-4 top-3.5" />
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="VD: Hẹn gặp Linh ngày 12/09 nhé..."
-                    className="w-full bg-[#f8fbfe] border border-[#c3e8fa] rounded-2xl pl-12 pr-4 py-3.5 text-sm sm:text-base text-[#1c3c5a] placeholder-slate-400 focus:outline-none focus:border-[#204b73] focus:ring-2 focus:ring-[#204b73]/20 transition"
+                    placeholder="Ví dụ: Sẽ đến sớm chụp hình cùng Phúc nhé..."
+                    className="w-full bg-[#101316] border border-[#e5d0ac]/25 rounded-2xl pl-11 pr-4 py-3 text-xs sm:text-sm text-slate-100 placeholder-[#eedec2]/40 focus:outline-none focus:border-[#dfb773] transition-all shadow-inner"
                   />
                 </div>
               </div>
@@ -247,20 +285,23 @@ export default function RsvpSection({ ceremony, onRsvpSuccess }: RsvpSectionProp
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-4 rounded-full bg-[#204b73] hover:bg-[#183a5a] text-white font-extrabold text-base shadow-lg hover:shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 mt-4"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#e5d0ac] via-[#dfb773] to-[#c4a675] text-[#111417] font-bold text-sm sm:text-base shadow-xl shadow-[#dfb773]/20 hover:shadow-[#dfb773]/35 hover:scale-[1.01] active:scale-95 transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (
-                  <span>Đang gửi xác nhận...</span>
+                  <>
+                    <div className="w-4 h-4 border-2 border-[#111417] border-t-transparent rounded-full animate-spin" />
+                    <span>Đang Gửi Xác Nhận...</span>
+                  </>
                 ) : (
                   <>
-                    <Send className="w-5 h-5" />
+                    <Send className="w-4 h-4" />
                     <span>Gửi Xác Nhận Tham Dự</span>
                   </>
                 )}
               </button>
             </form>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );

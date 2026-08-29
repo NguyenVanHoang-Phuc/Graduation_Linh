@@ -1,41 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import { useSearchParams } from "next/navigation";
-import { CeremonyInfo, SummaryStats } from "@/types";
 import {
+  Calendar,
   Clock,
-  Download,
   MapPin,
   Sparkles,
+  Heart,
+  Download,
+  Share2,
 } from "lucide-react";
+import { CeremonyInfo, SummaryStats } from "@/types";
 
-interface HeroSectionProps {
+interface LinhHeroSectionProps {
   ceremony: CeremonyInfo;
-  stats: SummaryStats;
+  stats?: SummaryStats;
 }
 
-export default function HeroSection({ ceremony }: HeroSectionProps) {
-  const searchParams = useSearchParams();
-  const rawRecipient = searchParams.get("to") || searchParams.get("name") || "Chị Phương Sún";
-  const recipientName = decodeURIComponent(rawRecipient).trim();
-
-  // 3 Ảnh nhỏ cuộn phim + 1 Ảnh lớn chính
-  const filmPhotos = [
-    { id: 1, src: "/linh1.jpg", fallbackSrc: "/linhgrd.jpg", alt: "Khoảnh khắc 1", crop: "object-cover object-center" },
-    { id: 2, src: "/linh2.jpg", fallbackSrc: "/linhgrd.jpg", alt: "Khoảnh khắc 2", crop: "object-center" },
-    { id: 3, src: "/linh3.jpg", fallbackSrc: "/linhgrd.jpg", alt: "Khoảnh khắc 3", crop: "object-cover object-center" },
-  ];
-
-  const [selectedMainPhoto, setSelectedMainPhoto] = useState<string>("/linhgrd.jpg");
-
-  // Target Date: September 12, 2026 09:00 AM
-  const ceremonyDate = ceremony?.ceremonyDateTime
-    ? new Date(ceremony.ceremonyDateTime)
-    : new Date("2026-09-12T09:00:00+07:00");
-  const targetTime = ceremonyDate.getTime();
-
+export default function LinhHeroSection({ ceremony }: LinhHeroSectionProps) {
   const [timeLeft, setTimeLeft] = useState({
     days: 0,
     hours: 0,
@@ -43,301 +25,323 @@ export default function HeroSection({ ceremony }: HeroSectionProps) {
     seconds: 0,
   });
 
+  const thumbnailPhotos = [
+    "/linhgrd.jpg",
+    "/linh1.jpg",
+    "/linh2.jpg",
+    "/linh3.jpg",
+  ];
+
+  const [activePhoto, setActivePhoto] = useState(thumbnailPhotos[0]);
+
+  // Parse date with Vietnam UTC+7
+  const parseCeremonyDate = (dateStr?: string) => {
+    if (!dateStr) return new Date("2026-09-12T09:00:00+07:00");
+    if (dateStr.includes("+") || dateStr.endsWith("Z")) {
+      return new Date(dateStr);
+    }
+    return new Date(`${dateStr.replace(" ", "T")}+07:00`);
+  };
+
   useEffect(() => {
-    const updateCountdown = () => {
+    const calculateTime = () => {
+      const target = parseCeremonyDate(ceremony.ceremonyDateTime).getTime();
       const now = new Date().getTime();
-      const distance = targetTime - now;
-      if (distance > 0) {
+      const difference = target - now;
+
+      if (difference > 0) {
         setTimeLeft({
-          days: Math.floor(distance / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-          minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
-          seconds: Math.floor((distance % (1000 * 60)) / 1000),
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / 1000 / 60) % 60),
+          seconds: Math.floor((difference / 1000) % 60),
         });
       } else {
         setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
       }
     };
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
+
+    calculateTime();
+    const interval = setInterval(calculateTime, 1000);
     return () => clearInterval(interval);
-  }, [targetTime]);
+  }, [ceremony.ceremonyDateTime]);
 
   const downloadIcsCalendar = () => {
-    const title = `Lễ Tốt Nghiệp 2026 - ${ceremony.graduateName || "Đỗ Ngọc Linh"} (${ceremony.universityName || "Đại học FPT Đà Nẵng"})`;
-    const description = `Trân trọng kính mời bạn đến chung vui cùng ${ceremony.graduateName || "Đỗ Ngọc Linh"} tại Lễ Tốt Nghiệp!`;
-    const location = `${ceremony.hall || "Khuôn viên"} - ${ceremony.venueName || "Trường Đại học FPT Đà Nẵng"}`;
-    const startDate = "20260912T020000Z";
-    const endDate = "20260912T050000Z";
+    const ceremonyDate = parseCeremonyDate(ceremony.ceremonyDateTime);
+    const startStr = ceremonyDate
+      .toISOString()
+      .replace(/-|:|\.\d+/g, "")
+      .slice(0, 15) + "Z";
+    const endDate = new Date(ceremonyDate.getTime() + 4 * 60 * 60 * 1000);
+    const endStr = endDate
+      .toISOString()
+      .replace(/-|:|\.\d+/g, "")
+      .slice(0, 15) + "Z";
 
-    const icsContent = [
+    const icsData = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "PRODID:-//Graduation Invitation//VI",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
       "BEGIN:VEVENT",
-      `SUMMARY:${title}`,
-      `DESCRIPTION:${description}`,
-      `LOCATION:${location}`,
-      `DTSTART:${startDate}`,
-      `DTEND:${endDate}`,
+      `SUMMARY:Lễ Tốt Nghiệp - ${ceremony.graduateName}`,
+      `DESCRIPTION:Thư mời tham dự Lễ Tốt Nghiệp của ${ceremony.graduateName} tại ${ceremony.universityName}.`,
+      `LOCATION:${ceremony.hall}, ${ceremony.venueName}, ${ceremony.address}`,
+      `DTSTART:${startStr}`,
+      `DTEND:${endStr}`,
       "STATUS:CONFIRMED",
       "END:VEVENT",
       "END:VCALENDAR",
     ].join("\r\n");
 
-    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = window.URL.createObjectURL(blob);
-    link.setAttribute("download", "le-tot-nghiep-do-ngoc-linh.ics");
+    link.href = url;
+    link.setAttribute("download", `Le_Tot_Nghiep_${ceremony.graduateName.replace(/\s+/g, "_")}.ics`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
+  const ceremonyDate = parseCeremonyDate(ceremony.ceremonyDateTime);
+  const formattedDate = ceremonyDate.toLocaleDateString("vi-VN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+
   return (
-    <section className="relative pt-6 sm:pt-10 pb-8 px-4 sm:px-6 overflow-hidden">
-      {/* Background Top Corner Geometric Ribbon Accent */}
-      <div className="absolute top-0 left-0 w-48 sm:w-72 h-12 sm:h-20 bg-[#6e1524] transform -skew-y-3 -translate-y-6 shadow-xl z-0" />
+    <section className="relative min-h-screen flex flex-col items-center justify-center pt-24 pb-16 px-4 sm:px-6 overflow-hidden bg-[#24426b]">
+      
+      {/* Ambient background glow */}
+      <div className="absolute inset-0 pointer-events-none -z-10 bg-radial from-[#325b94]/40 via-transparent to-transparent" />
 
-      <div className="max-w-2xl lg:max-w-3xl mx-auto relative z-10 space-y-8">
+      {/* Main Center Container */}
+      <div className="w-full max-w-5xl mx-auto flex flex-col items-center relative">
         
-        {/* ========================================================= */}
-        {/* CARD 1: TRÂN TRỌNG KÍNH MỜI */}
-        {/* ========================================================= */}
-        <div className="steel-card p-6 sm:p-10 md:p-12 text-center transition-all duration-300">
+        {/* WRAPPER FOR FILMSTRIP + MAIN PHOTO + SIDE FLOATING BUTTONS */}
+        <div className="relative w-full flex items-center justify-center">
           
-          {/* Header Title */}
-          <h2 className="text-[#1c3c5a] font-extrabold text-2xl sm:text-3xl md:text-4xl uppercase tracking-wider">
-            TRÂN TRỌNG KÍNH MỜI
-          </h2>
+          {/* --- LEFT FLOATING BUTTONS (Desktop) --- */}
+          <div className="hidden lg:flex flex-col gap-5 absolute -left-12 xl:-left-20 top-1/2 -translate-y-1/2 z-20">
+            {/* Pill 1: Venue */}
+            <a
+              href="#venue"
+              style={{ animationDelay: "0s" }}
+              className="animate-paper-1 group flex items-center gap-3.5 px-5 py-3.5 rounded-2xl bg-[#142338]/90 hover:bg-[#1c3250] border border-white/20 hover:border-sky-300 backdrop-blur-xl text-xs font-bold text-slate-100 shadow-2xl shadow-black/60 hover:scale-105 active:scale-95 transition-all duration-300"
+            >
+              <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 group-hover:bg-sky-400 group-hover:text-[#101b2b] transition-colors">
+                <MapPin className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <span className="block text-[10px] text-sky-200/70 uppercase tracking-wider font-semibold">
+                  Địa Điểm
+                </span>
+                <span className="font-bold text-white">Chỉ Đường Google Maps</span>
+              </div>
+            </a>
 
-          {/* Cursive Guest Name */}
-          <p className="font-script text-4xl sm:text-6xl md:text-7xl text-[#1c3c5a] my-4 sm:my-6 leading-snug">
-            {recipientName}
-          </p>
+            {/* Pill 2: Save Date */}
+            <button
+              onClick={downloadIcsCalendar}
+              style={{ animationDelay: "1.5s" }}
+              className="animate-paper-2 group flex items-center gap-3.5 px-5 py-3.5 rounded-2xl bg-[#142338]/90 hover:bg-[#1c3250] border border-white/20 hover:border-sky-300 backdrop-blur-xl text-xs font-bold text-slate-100 shadow-2xl shadow-black/60 hover:scale-105 active:scale-95 transition-all duration-300"
+            >
+              <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 group-hover:bg-sky-400 group-hover:text-[#101b2b] transition-colors">
+                <Download className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <span className="block text-[10px] text-sky-200/70 uppercase tracking-wider font-semibold">
+                  Nhắc Hẹn
+                </span>
+                <span className="font-bold text-white">Lưu Lịch Vào Điện Thoại</span>
+              </div>
+            </button>
+          </div>
 
-          {/* Time Slot */}
-          <p className="text-[#1c3c5a] font-extrabold text-lg sm:text-2xl tracking-wide mb-6">
-            09:00 - 12:00
-          </p>
-
-          {/* Date Row: THÁNG 09 | 12 | NĂM 2026 */}
-          <div className="grid grid-cols-3 items-center gap-4 my-6 sm:my-8 max-w-lg mx-auto">
-            <div className="border-t-2 border-b-2 border-[#1c3c5a]/30 py-2 text-center">
-              <span className="text-[#1c3c5a] font-black text-base sm:text-xl tracking-wider uppercase">
-                THÁNG 09
-              </span>
+          {/* --- MAIN FILMSTRIP + PHOTO CONTAINER --- */}
+          <div className="flex items-center gap-2 sm:gap-3 bg-[#111f33]/90 p-2 sm:p-3 rounded-[36px] border border-white/20 shadow-[0_25px_60px_rgba(0,0,0,0.5)] backdrop-blur-2xl relative z-10 max-w-full">
+            
+            {/* Filmstrip column on the left */}
+            <div className="flex flex-col gap-2 py-3 px-1 bg-[#09111c] rounded-2xl border-x-4 border-dashed border-white/30">
+              {thumbnailPhotos.map((src, index) => (
+                <button
+                  key={index}
+                  onClick={() => setActivePhoto(src)}
+                  className={`w-12 h-16 sm:w-16 sm:h-20 rounded-lg overflow-hidden border-2 transition-all ${
+                    activePhoto === src
+                      ? "border-sky-400 scale-105 shadow-md shadow-sky-400/30"
+                      : "border-transparent opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={src}
+                    alt={`Thumbnail ${index + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
             </div>
 
-            <div className="text-center">
-              <span className="text-[#1c3c5a] font-black text-6xl sm:text-7xl md:text-8xl leading-none">
-                12
-              </span>
-            </div>
+            {/* Main Portrait Frame with Floating Bubbles */}
+            <div className="relative w-[280px] sm:w-[380px] md:w-[420px] aspect-[9/13] rounded-[28px] overflow-hidden bg-slate-900 shadow-2xl group">
+              <img
+                src={activePhoto}
+                alt={ceremony.graduateName}
+                className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+              />
 
-            <div className="border-t-2 border-b-2 border-[#1c3c5a]/30 py-2 text-center">
-              <span className="text-[#1c3c5a] font-black text-base sm:text-xl tracking-wider uppercase">
-                NĂM 2026
-              </span>
+              {/* Floating Bubbles Effect */}
+              <div className="absolute top-10 left-12 w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm border border-white/40 shadow-inner animate-dust pointer-events-none" />
+              <div className="absolute top-20 right-14 w-12 h-12 rounded-full bg-white/25 backdrop-blur-sm border border-white/50 shadow-inner animate-dust [animation-delay:1.2s] pointer-events-none" />
+              <div className="absolute top-1/3 left-20 w-6 h-6 rounded-full bg-white/30 backdrop-blur-sm border border-white/40 shadow-inner animate-dust [animation-delay:2.4s] pointer-events-none" />
+              <div className="absolute top-16 right-28 w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm border border-white/40 shadow-inner animate-dust [animation-delay:3s] pointer-events-none" />
+
+              {/* Graduate Name Badge (Bottom-Left) */}
+              <div className="absolute bottom-4 left-4 z-10">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0a121e]/85 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-bold text-white shadow-xl">
+                  <span>{ceremony.graduateName}</span>
+                  <span className="text-sky-300">🎓</span>
+                  <span className="text-sky-200 font-semibold">FPTU 2026</span>
+                </div>
+              </div>
+
+              {/* Download Icon (Bottom-Right) */}
+              <div className="absolute bottom-4 right-4 z-10">
+                <a
+                  href={activePhoto}
+                  download="do_ngoc_linh_tot_nghiep.jpg"
+                  target="_blank"
+                  className="w-9 h-9 rounded-full bg-white/90 text-[#101b2b] flex items-center justify-center shadow-lg hover:bg-white hover:scale-110 active:scale-95 transition-all"
+                  aria-label="Tải ảnh kỷ niệm"
+                >
+                  <Download className="w-4 h-4" />
+                </a>
+              </div>
             </div>
           </div>
 
-          {/* Calendar Widget for September 2026 */}
-          <div className="mt-8 pt-4 max-w-lg mx-auto">
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mb-3">
-              {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
+          {/* --- RIGHT FLOATING BUTTONS (Desktop) --- */}
+          <div className="hidden lg:flex flex-col gap-5 absolute -right-12 xl:-right-20 top-1/2 -translate-y-1/2 z-20">
+            {/* Pill 3: RSVP Highlight Card */}
+            <a
+              href="#rsvp"
+              style={{ animationDelay: "0.8s" }}
+              className="animate-paper-2 group flex items-center gap-3.5 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#ffe19c] via-[#f5c76c] to-[#e6b350] text-[#142338] font-black text-xs shadow-2xl shadow-[#f5c76c]/35 hover:scale-105 active:scale-95 transition-all duration-300"
+            >
+              <div className="w-8 h-8 rounded-xl bg-[#142338] flex items-center justify-center text-[#f5c76c]">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <span className="block text-[10px] text-[#142338]/80 uppercase tracking-wider font-bold">
+                  Tham Dự
+                </span>
+                <span className="font-black text-[#142338]">Xác Nhận Tham Dự Ngay</span>
+              </div>
+            </a>
+
+            {/* Pill 4: Wishes */}
+            <a
+              href="#wishes"
+              style={{ animationDelay: "2.2s" }}
+              className="animate-paper-1 group flex items-center gap-3.5 px-5 py-3.5 rounded-2xl bg-[#142338]/90 hover:bg-[#1c3250] border border-white/20 hover:border-rose-300 backdrop-blur-xl text-xs font-bold text-slate-100 shadow-2xl shadow-black/60 hover:scale-105 active:scale-95 transition-all duration-300"
+            >
+              <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 group-hover:bg-rose-500 group-hover:text-white transition-colors">
+                <Heart className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <span className="block text-[10px] text-rose-200/70 uppercase tracking-wider font-semibold">
+                  Lưu Bút
+                </span>
+                <span className="font-bold text-white">Gửi Lời Chúc Mừng</span>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        {/* --- MOBILE / TABLET ACTION BUTTONS GRID --- */}
+        <div className="grid grid-cols-2 gap-3 w-full max-w-md mt-6 lg:hidden z-10">
+          <a
+            href="#rsvp"
+            className="flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-gradient-to-r from-[#ffe19c] to-[#f5c76c] text-[#142338] font-black text-xs shadow-lg shadow-[#f5c76c]/20 active:scale-95 transition-all"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Xác Nhận RSVP</span>
+          </a>
+          <a
+            href="#wishes"
+            className="flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-[#142338] border border-white/20 text-white font-bold text-xs active:scale-95 transition-all"
+          >
+            <Heart className="w-4 h-4 text-rose-400" />
+            <span>Gửi Lời Chúc</span>
+          </a>
+          <a
+            href="#venue"
+            className="flex items-center justify-center gap-2 p-3 rounded-xl bg-[#142338]/80 border border-white/15 text-slate-200 text-xs active:scale-95 transition-all"
+          >
+            <MapPin className="w-3.5 h-3.5 text-sky-400" />
+            <span>Xem Bản Đồ</span>
+          </a>
+          <button
+            onClick={downloadIcsCalendar}
+            className="flex items-center justify-center gap-2 p-3 rounded-xl bg-[#142338]/80 border border-white/15 text-slate-200 text-xs active:scale-95 transition-all"
+          >
+            <Download className="w-3.5 h-3.5 text-sky-400" />
+            <span>Lưu Lịch .ICS</span>
+          </button>
+        </div>
+
+        {/* 3. COUNTDOWN CLOCK CARD UNDERNEATH */}
+        <div className="w-full max-w-xl mt-12 z-10">
+          <div className="bg-[#111f33]/85 rounded-3xl p-6 sm:p-8 border border-white/20 shadow-2xl backdrop-blur-xl text-center">
+            
+            {/* Header Badge */}
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-sky-200 text-xs font-bold tracking-wide uppercase mb-6">
+              <Clock className="w-3.5 h-3.5 text-sky-300" />
+              <span>Đồng Hồ Đếm Ngược Đến Ngày Lễ</span>
+            </div>
+
+            {/* 4 Clock Digits */}
+            <div className="grid grid-cols-4 gap-3 sm:gap-4 mb-6">
+              {[
+                { label: "NGÀY", value: timeLeft.days },
+                { label: "GIỜ", value: timeLeft.hours },
+                { label: "PHÚT", value: timeLeft.minutes },
+                { label: "GIÂY", value: timeLeft.seconds },
+              ].map((item, idx) => (
                 <div
-                  key={day}
-                  className="bg-[#c3e8fa] text-[#1c3c5a] font-extrabold text-xs sm:text-sm py-2 rounded-md flex items-center justify-center shadow-xs"
+                  key={idx}
+                  className="bg-[#09111c]/90 rounded-2xl p-3 sm:p-4 border border-white/10 shadow-inner flex flex-col items-center justify-center"
                 >
-                  {day}
+                  <span className="text-2xl sm:text-4xl font-serif font-black text-white leading-none">
+                    {String(item.value).padStart(2, "0")}
+                  </span>
+                  <span className="text-[10px] sm:text-xs font-bold text-sky-200/60 uppercase tracking-widest mt-2">
+                    {item.label}
+                  </span>
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-sm sm:text-base font-semibold text-[#30485f]">
-              <div />
-              <div className="py-1.5 sm:py-2">1</div>
-              <div className="py-1.5 sm:py-2">2</div>
-              <div className="py-1.5 sm:py-2">3</div>
-              <div className="py-1.5 sm:py-2">4</div>
-              <div className="py-1.5 sm:py-2">5</div>
-              <div className="py-1.5 sm:py-2">6</div>
-
-              <div className="py-1.5 sm:py-2">7</div>
-              <div className="py-1.5 sm:py-2">8</div>
-              <div className="py-1.5 sm:py-2">9</div>
-              <div className="py-1.5 sm:py-2">10</div>
-              <div className="py-1.5 sm:py-2">11</div>
-              <div className="py-1.5 sm:py-2 font-black text-white bg-[#1c3c5a] rounded-lg text-base sm:text-lg scale-110 shadow-md">
-                12
+            {/* Date and Hall Info */}
+            <div className="space-y-1.5 text-xs sm:text-sm text-sky-100/90 font-medium pt-2 border-t border-white/10">
+              <div className="flex items-center justify-center gap-2">
+                <Clock className="w-4 h-4 text-sky-300" />
+                <span className="font-bold text-white">09:00</span>
+                <span>–</span>
+                <span className="capitalize">{formattedDate}</span>
               </div>
-              <div className="py-1.5 sm:py-2">13</div>
-
-              <div className="py-1.5 sm:py-2">14</div>
-              <div className="py-1.5 sm:py-2">15</div>
-              <div className="py-1.5 sm:py-2">16</div>
-              <div className="py-1.5 sm:py-2">17</div>
-              <div className="py-1.5 sm:py-2">18</div>
-              <div className="py-1.5 sm:py-2">19</div>
-              <div className="py-1.5 sm:py-2">20</div>
-
-              <div className="py-1.5 sm:py-2">21</div>
-              <div className="py-1.5 sm:py-2">22</div>
-              <div className="py-1.5 sm:py-2">23</div>
-              <div className="py-1.5 sm:py-2">24</div>
-              <div className="py-1.5 sm:py-2">25</div>
-              <div className="py-1.5 sm:py-2">26</div>
-              <div className="py-1.5 sm:py-2">27</div>
-
-              <div className="py-1.5 sm:py-2">28</div>
-              <div className="py-1.5 sm:py-2">29</div>
-              <div className="py-1.5 sm:py-2">30</div>
+              <div className="flex items-center justify-center gap-2 text-sky-200/70 text-xs">
+                <MapPin className="w-3.5 h-3.5 text-sky-400" />
+                <span>{ceremony.hall || "Khuôn viên Đại học FPT Đà Nẵng"} – {ceremony.venueName || "Đại học FPT Đà Nẵng"}</span>
+              </div>
             </div>
+
           </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* DUAL PHOTO SECTION: 3 ẢNH NHỎ CUỘN PHIM + 1 ẢNH LỚN CHÍNH */}
-        {/* ========================================================= */}
-        <div className="relative rounded-[32px] overflow-hidden shadow-2xl bg-black/40 border border-white/20">
-          <div className="flex flex-row items-stretch h-[380px] sm:h-[480px] md:h-[560px] relative">
-            
-            {/* LEFT: Cuộn Phim 3 Khung Ảnh Nhỏ (Filmstrip) */}
-            <div className="w-28 sm:w-36 md:w-44 bg-[#111111] shrink-0 border-r border-white/30 flex flex-col justify-between p-2 sm:p-3 relative overflow-hidden">
-              {/* Lỗ răng cưa Trái & Phải */}
-              <div className="absolute left-1 top-0 bottom-0 w-2 flex flex-col justify-around pointer-events-none">
-                {[...Array(14)].map((_, i) => (
-                  <div key={i} className="w-2 h-3.5 sm:h-4 bg-white/70 rounded-xs" />
-                ))}
-              </div>
-              <div className="absolute right-1 top-0 bottom-0 w-2 flex flex-col justify-around pointer-events-none">
-                {[...Array(14)].map((_, i) => (
-                  <div key={i} className="w-2 h-3.5 sm:h-4 bg-white/70 rounded-xs" />
-                ))}
-              </div>
-
-              {/* 3 Khung Ảnh Nhỏ */}
-              <div className="space-y-3 sm:space-y-4 px-2 sm:px-3 z-10 my-auto">
-                {filmPhotos.map((photo) => (
-                  <button
-                    key={photo.id}
-                    type="button"
-                    onClick={() => setSelectedMainPhoto(photo.src || photo.fallbackSrc)}
-                    className="w-full aspect-[4/3] relative rounded-lg overflow-hidden border-2 border-white/50 bg-slate-900 shadow-lg hover:border-white hover:scale-105 active:scale-95 transition-all block cursor-pointer"
-                    title="Bấm để xem ảnh này ở khung lớn"
-                  >
-                    <Image
-                      src={photo.src}
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.src = photo.fallbackSrc;
-                      }}
-                      alt={photo.alt}
-                      fill
-                      className={`object-cover ${photo.crop} filter brightness-95 hover:brightness-110 transition`}
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* RIGHT: 1 Ảnh Lớn Chính */}
-            <div className="flex-1 relative overflow-hidden bg-slate-900">
-              <Image
-                key={selectedMainPhoto}
-                src={selectedMainPhoto}
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.src = "/linhgrd.jpg";
-                }}
-                alt="Đỗ Ngọc Linh - Lễ Tốt Nghiệp"
-                fill
-                priority
-                className="object-cover object-center transition-all duration-500 animate-in fade-in"
-              />
-
-              {/* Gradient Vignette */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
-
-              {/* Floating Rainbow Soap Bubbles */}
-              <div className="bubble w-8 h-8 sm:w-10 sm:h-10 left-[15%]" style={{ animationDelay: "0s", animationDuration: "5s" }} />
-              <div className="bubble w-12 h-12 sm:w-16 sm:h-16 left-[45%]" style={{ animationDelay: "1.5s", animationDuration: "7s" }} />
-              <div className="bubble w-6 h-6 sm:w-8 sm:h-8 left-[75%]" style={{ animationDelay: "3s", animationDuration: "4.5s" }} />
-              <div className="bubble w-10 h-10 sm:w-14 sm:h-14 left-[30%]" style={{ animationDelay: "2s", animationDuration: "6.5s" }} />
-              <div className="bubble w-7 h-7 sm:w-9 sm:h-9 left-[60%]" style={{ animationDelay: "4s", animationDuration: "5.5s" }} />
-              <div className="bubble w-9 h-9 sm:w-11 sm:h-11 left-[85%]" style={{ animationDelay: "0.8s", animationDuration: "6s" }} />
-
-              {/* Tag Tên & Nút Tải Lịch */}
-              <div className="absolute bottom-4 right-4 left-4 flex items-center justify-between z-10">
-                <span className="px-4 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-bold shadow-md">
-                  {ceremony.graduateName || "Đỗ Ngọc Linh"} 🎓 FPTU 2026
-                </span>
-                <button
-                  onClick={downloadIcsCalendar}
-                  className="p-2.5 sm:p-3 rounded-full bg-white text-[#1c3c5a] hover:bg-slate-100 active:scale-95 transition shadow-xl"
-                  title="Lưu vào Lịch"
-                >
-                  <Download className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================= */}
-        {/* COUNTDOWN TIMER BADGE */}
-        {/* ========================================================= */}
-        <div className="steel-card-subtle p-6 sm:p-8 text-center">
-          <div className="flex items-center justify-center gap-2 text-[#1c3c5a] text-sm sm:text-base font-extrabold uppercase tracking-wider mb-4">
-            <Clock className="w-5 h-5 text-[#204b73]" />
-            <span>Đếm ngược đến Ngày Lễ Tốt Nghiệp</span>
-          </div>
-
-          <div className="grid grid-cols-4 gap-3 sm:gap-4 max-w-md mx-auto">
-            <div className="bg-[#eef6fb] rounded-2xl p-3 sm:p-4 border border-[#c3e8fa] shadow-sm">
-              <span className="font-black text-2xl sm:text-3xl md:text-4xl text-[#1c3c5a] block leading-none">
-                {String(timeLeft.days).padStart(2, "0")}
-              </span>
-              <span className="text-xs sm:text-sm text-[#526e88] font-bold mt-1 block">Ngày</span>
-            </div>
-            <div className="bg-[#eef6fb] rounded-2xl p-3 sm:p-4 border border-[#c3e8fa] shadow-sm">
-              <span className="font-black text-2xl sm:text-3xl md:text-4xl text-[#1c3c5a] block leading-none">
-                {String(timeLeft.hours).padStart(2, "0")}
-              </span>
-              <span className="text-xs sm:text-sm text-[#526e88] font-bold mt-1 block">Giờ</span>
-            </div>
-            <div className="bg-[#eef6fb] rounded-2xl p-3 sm:p-4 border border-[#c3e8fa] shadow-sm">
-              <span className="font-black text-2xl sm:text-3xl md:text-4xl text-[#1c3c5a] block leading-none">
-                {String(timeLeft.minutes).padStart(2, "0")}
-              </span>
-              <span className="text-xs sm:text-sm text-[#526e88] font-bold mt-1 block">Phút</span>
-            </div>
-            <div className="bg-[#eef6fb] rounded-2xl p-3 sm:p-4 border border-[#c3e8fa] shadow-sm">
-              <span className="font-black text-2xl sm:text-3xl md:text-4xl text-[#1c3c5a] block leading-none">
-                {String(timeLeft.seconds).padStart(2, "0")}
-              </span>
-              <span className="text-xs sm:text-sm text-[#526e88] font-bold mt-1 block">Giây</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Action Buttons Grid */}
-        <div className="grid grid-cols-2 gap-4 pt-2">
-          <a
-            href="#rsvp"
-            className="flex items-center justify-center gap-2.5 py-4 px-6 rounded-full bg-[#204b73] hover:bg-[#183a5a] text-white font-extrabold text-sm sm:text-base shadow-xl transition-all active:scale-95"
-          >
-            <Sparkles className="w-5 h-5" />
-            <span>Xác Nhận Tham Dự</span>
-          </a>
-          <a
-            href="#venue"
-            className="flex items-center justify-center gap-2.5 py-4 px-6 rounded-full bg-white hover:bg-slate-100 text-[#1c3c5a] font-extrabold text-sm sm:text-base shadow-xl transition-all active:scale-95"
-          >
-            <MapPin className="w-5 h-5 text-[#204b73]" />
-            <span>Địa Điểm & Bản Đồ</span>
-          </a>
         </div>
 
       </div>
