@@ -86,9 +86,6 @@ export default function Home() {
       {/* 7. Congratulatory Guestbook */}
       <LinhWishesGuestbook />
 
-      {/* Floating Background Ambient Music Controller */}
-      <MusicPlayer />
-
       {/* Footer */}
       <footer className="py-12 border-t border-white/10 bg-[#172c48] text-center relative z-10">
         <div className="max-w-4xl mx-auto px-4">

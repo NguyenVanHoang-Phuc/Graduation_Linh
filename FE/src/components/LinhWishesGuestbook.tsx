@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Heart, User, MessageSquare, Send, ThumbsUp } from "lucide-react";
-import { GraduationWish } from "@/types";
-import { fetchWishes, submitWish, likeWish } from "@/lib/api";
+import { useState } from "react";
+import { Heart, User, Send } from "lucide-react";
+import { submitWish } from "@/lib/api";
 
 export default function LinhWishesGuestbook() {
-  const [wishes, setWishes] = useState<GraduationWish[]>([]);
   const [formData, setFormData] = useState({
     senderName: "",
     relationship: "Bạn Bè",
@@ -16,17 +14,6 @@ export default function LinhWishesGuestbook() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-
-  const loadWishes = async () => {
-    try {
-      const data = await fetchWishes(1, 30);
-      setWishes(data.items || []);
-    } catch {}
-  };
-
-  useEffect(() => {
-    loadWishes();
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +39,6 @@ export default function LinhWishesGuestbook() {
         relationship: "Bạn Bè",
         message: "",
       });
-      loadWishes();
     } catch {
       setErrorMessage("Có lỗi xảy ra khi gửi lời chúc. Vui lòng thử lại!");
     } finally {
@@ -60,20 +46,11 @@ export default function LinhWishesGuestbook() {
     }
   };
 
-  const handleLike = async (id: string) => {
-    try {
-      await likeWish(id);
-      setWishes((prev) =>
-        prev.map((w) => (w.id === id ? { ...w, likesCount: w.likesCount + 1 } : w))
-      );
-    } catch {}
-  };
-
   return (
     <section id="wishes" className="py-12 px-4 flex flex-col items-center">
       
       {/* Form Card */}
-      <div className="w-full max-w-xl bg-white rounded-[36px] p-6 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-slate-100 text-[#1e3a5f] mb-10">
+      <div className="w-full max-w-xl bg-white rounded-[36px] p-6 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-slate-100 text-[#1e3a5f]">
         
         {/* Top Icon Badge */}
         <div className="flex justify-center mb-3">
@@ -175,57 +152,6 @@ export default function LinhWishesGuestbook() {
           </button>
         </form>
       </div>
-
-      {/* List of Wishes */}
-      {wishes.length > 0 && (
-        <div className="w-full max-w-xl space-y-4">
-          <h3 className="text-sm font-extrabold text-white uppercase tracking-widest text-center mb-2">
-            Lời Chúc Từ Bạn Bè & Người Thân ({wishes.length})
-          </h3>
-
-          <div className="space-y-3">
-            {wishes.map((w) => (
-              <div
-                key={w.id}
-                className="bg-white rounded-3xl p-5 shadow-[0_10px_30px_rgba(0,0,0,0.08)] border border-slate-100 text-[#1e3a5f]"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-sm text-[#1e3a5f]">
-                      {w.senderName}
-                    </span>
-                    {w.relationship && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#f0f6fc] text-[#1e3a5f] text-[10px] font-bold">
-                        {w.relationship}
-                      </span>
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => handleLike(w.id)}
-                    className="flex items-center gap-1 text-xs font-bold text-rose-500 hover:scale-110 active:scale-95 transition-all"
-                  >
-                    <Heart className="w-3.5 h-3.5 fill-rose-500" />
-                    <span>{w.likesCount || 0}</span>
-                  </button>
-                </div>
-
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                  {w.message}
-                </p>
-
-                <div className="text-[10px] text-slate-400 mt-2 font-medium">
-                  {new Date(w.createdAt).toLocaleDateString("vi-VN", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
     </section>
   );

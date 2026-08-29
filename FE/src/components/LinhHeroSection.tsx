@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  Calendar,
-  Clock,
   MapPin,
   Sparkles,
   Heart,
   Download,
-  Share2,
 } from "lucide-react";
 import { CeremonyInfo, SummaryStats } from "@/types";
 
@@ -18,13 +15,6 @@ interface LinhHeroSectionProps {
 }
 
 export default function LinhHeroSection({ ceremony }: LinhHeroSectionProps) {
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-
   const thumbnailPhotos = [
     "/linhgrd.jpg",
     "/linh1.jpg",
@@ -34,7 +24,6 @@ export default function LinhHeroSection({ ceremony }: LinhHeroSectionProps) {
 
   const [activePhoto, setActivePhoto] = useState(thumbnailPhotos[0]);
 
-  // Parse date with Vietnam UTC+7
   const parseCeremonyDate = (dateStr?: string) => {
     if (!dateStr) return new Date("2026-09-12T09:00:00+07:00");
     if (dateStr.includes("+") || dateStr.endsWith("Z")) {
@@ -42,29 +31,6 @@ export default function LinhHeroSection({ ceremony }: LinhHeroSectionProps) {
     }
     return new Date(`${dateStr.replace(" ", "T")}+07:00`);
   };
-
-  useEffect(() => {
-    const calculateTime = () => {
-      const target = parseCeremonyDate(ceremony.ceremonyDateTime).getTime();
-      const now = new Date().getTime();
-      const difference = target - now;
-
-      if (difference > 0) {
-        setTimeLeft({
-          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((difference / 1000 / 60) % 60),
-          seconds: Math.floor((difference / 1000) % 60),
-        });
-      } else {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-      }
-    };
-
-    calculateTime();
-    const interval = setInterval(calculateTime, 1000);
-    return () => clearInterval(interval);
-  }, [ceremony.ceremonyDateTime]);
 
   const downloadIcsCalendar = () => {
     const ceremonyDate = parseCeremonyDate(ceremony.ceremonyDateTime);
@@ -105,17 +71,8 @@ export default function LinhHeroSection({ ceremony }: LinhHeroSectionProps) {
     document.body.removeChild(link);
   };
 
-  const ceremonyDate = parseCeremonyDate(ceremony.ceremonyDateTime);
-  const formattedDate = ceremonyDate.toLocaleDateString("vi-VN", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
-
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center pt-24 pb-16 px-4 sm:px-6 overflow-hidden bg-[#24426b]">
+    <section className="relative min-h-[90vh] flex flex-col items-center justify-center pt-24 pb-12 px-4 sm:px-6 overflow-hidden bg-[#24426b]">
       
       {/* Ambient background glow */}
       <div className="absolute inset-0 pointer-events-none -z-10 bg-radial from-[#325b94]/40 via-transparent to-transparent" />
@@ -293,55 +250,6 @@ export default function LinhHeroSection({ ceremony }: LinhHeroSectionProps) {
             <Download className="w-3.5 h-3.5 text-sky-400" />
             <span>Lưu Lịch .ICS</span>
           </button>
-        </div>
-
-        {/* 3. COUNTDOWN CLOCK CARD UNDERNEATH */}
-        <div className="w-full max-w-xl mt-12 z-10">
-          <div className="bg-[#111f33]/85 rounded-3xl p-6 sm:p-8 border border-white/20 shadow-2xl backdrop-blur-xl text-center">
-            
-            {/* Header Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-sky-200 text-xs font-bold tracking-wide uppercase mb-6">
-              <Clock className="w-3.5 h-3.5 text-sky-300" />
-              <span>Đồng Hồ Đếm Ngược Đến Ngày Lễ</span>
-            </div>
-
-            {/* 4 Clock Digits */}
-            <div className="grid grid-cols-4 gap-3 sm:gap-4 mb-6">
-              {[
-                { label: "NGÀY", value: timeLeft.days },
-                { label: "GIỜ", value: timeLeft.hours },
-                { label: "PHÚT", value: timeLeft.minutes },
-                { label: "GIÂY", value: timeLeft.seconds },
-              ].map((item, idx) => (
-                <div
-                  key={idx}
-                  className="bg-[#09111c]/90 rounded-2xl p-3 sm:p-4 border border-white/10 shadow-inner flex flex-col items-center justify-center"
-                >
-                  <span className="text-2xl sm:text-4xl font-serif font-black text-white leading-none">
-                    {String(item.value).padStart(2, "0")}
-                  </span>
-                  <span className="text-[10px] sm:text-xs font-bold text-sky-200/60 uppercase tracking-widest mt-2">
-                    {item.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Date and Hall Info */}
-            <div className="space-y-1.5 text-xs sm:text-sm text-sky-100/90 font-medium pt-2 border-t border-white/10">
-              <div className="flex items-center justify-center gap-2">
-                <Clock className="w-4 h-4 text-sky-300" />
-                <span className="font-bold text-white">09:00</span>
-                <span>–</span>
-                <span className="capitalize">{formattedDate}</span>
-              </div>
-              <div className="flex items-center justify-center gap-2 text-sky-200/70 text-xs">
-                <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                <span>{ceremony.hall || "Khuôn viên Đại học FPT Đà Nẵng"} – {ceremony.venueName || "Đại học FPT Đà Nẵng"}</span>
-              </div>
-            </div>
-
-          </div>
         </div>
 
       </div>
