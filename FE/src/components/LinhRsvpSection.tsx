@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, User, Phone, Mail, MessageSquare, Send, CheckCircle2 } from "lucide-react";
+import { Sparkles, User, Phone, Mail, Send, CheckCircle2 } from "lucide-react";
 import { CeremonyInfo } from "@/types";
 import { submitRsvp } from "@/lib/api";
 
@@ -42,8 +42,8 @@ export default function LinhRsvpSection({
         fullName: formData.fullName.trim(),
         phoneNumber: formData.phoneNumber.trim() || undefined,
         email: formData.email.trim() || undefined,
-        attending: formData.attending,
-        guestCount: formData.guestCount,
+        attendanceStatus: formData.attending ? "Attending" : "NotAttending",
+        numberOfGuests: formData.attending ? formData.guestCount : 1,
         notes: formData.notes.trim() || undefined,
       });
 
