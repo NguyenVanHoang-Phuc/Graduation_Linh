@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Sparkles, MapPin } from "lucide-react";
+import { Clock } from "lucide-react";
 import { CeremonyInfo } from "@/types";
 
 interface LinhCountdownSectionProps {
@@ -51,17 +51,17 @@ export default function LinhCountdownSection({ ceremony }: LinhCountdownSectionP
     <section className="py-8 px-4 flex flex-col items-center">
       <div className="w-full max-w-xl">
         
-        {/* Main Countdown Card */}
-        <div className="bg-white rounded-[32px] p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-slate-100 text-center mb-6">
+        {/* Main Countdown Card matching Image 1 */}
+        <div className="bg-[#FBFBFA] rounded-[36px] p-6 sm:p-9 shadow-[0_20px_50px_rgba(30,77,58,0.08)] border border-[#A7C49A]/35 text-center mb-6">
           
-          {/* Header */}
-          <div className="flex items-center justify-center gap-2 text-[#1e3a5f] font-extrabold text-xs sm:text-sm uppercase tracking-widest mb-6">
-            <Clock className="w-4 h-4 text-[#1e3a5f]" />
-            <span>Đếm Ngược Đến Ngày Lễ Tốt Nghiệp</span>
+          {/* Header with Clock Icon */}
+          <div className="flex items-center justify-center gap-2 text-[#1E4D3A] font-extrabold text-xs sm:text-sm uppercase tracking-widest mb-6">
+            <Clock className="w-4 h-4 text-[#1E4D3A]" />
+            <span>ĐẾM NGƯỢC ĐẾN NGÀY LỄ TỐT NGHIỆP</span>
           </div>
 
-          {/* 4 Clock Boxes */}
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
+          {/* 4 Sage Green Clock Boxes */}
+          <div className="grid grid-cols-4 gap-2.5 sm:gap-4 mb-8">
             {[
               { label: "Ngày", value: timeLeft.days },
               { label: "Giờ", value: timeLeft.hours },
@@ -70,36 +70,35 @@ export default function LinhCountdownSection({ ceremony }: LinhCountdownSectionP
             ].map((item, idx) => (
               <div
                 key={idx}
-                className="bg-[#f0f6fc] rounded-2xl p-3 sm:p-4 border border-[#d6e6f7] flex flex-col items-center justify-center"
+                className="bg-[#A7C49A] rounded-2xl py-3.5 sm:py-5 px-2 flex flex-col items-center justify-center shadow-sm"
               >
-                <span className="text-2xl sm:text-4xl font-extrabold text-[#1e3a5f] leading-none">
+                <span className="text-2xl sm:text-4xl font-extrabold text-[#1E4D3A] leading-none">
                   {String(item.value).padStart(2, "0")}
                 </span>
-                <span className="text-xs sm:text-sm font-semibold text-[#1e3a5f]/80 mt-2">
+                <span className="text-xs sm:text-sm font-bold text-[#1E4D3A]/85 mt-2">
                   {item.label}
                 </span>
               </div>
             ))}
           </div>
-        </div>
 
-        {/* 2 Big Action Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <a
-            href="#rsvp"
-            className="flex items-center justify-center gap-2.5 py-4 px-6 rounded-full bg-[#1e3a5f] text-white font-bold text-sm sm:text-base shadow-lg shadow-[#1e3a5f]/30 hover:bg-[#162c47] active:scale-95 transition-all"
-          >
-            <Sparkles className="w-4 h-4 text-sky-300" />
-            <span>Xác Nhận Tham Dự</span>
-          </a>
+          {/* 2 Action Buttons matching reference photo */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+            <a
+              href="#rsvp"
+              className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#1E4D3A] text-white font-bold text-xs sm:text-sm shadow-md hover:bg-[#143729] active:scale-95 transition-all text-center"
+            >
+              Xác Nhận Tham Dự
+            </a>
 
-          <a
-            href="#venue"
-            className="flex items-center justify-center gap-2.5 py-4 px-6 rounded-full bg-white text-[#1e3a5f] font-bold text-sm sm:text-base shadow-lg shadow-black/5 border border-slate-200 hover:bg-slate-50 active:scale-95 transition-all"
-          >
-            <MapPin className="w-4 h-4 text-[#1e3a5f]" />
-            <span>Địa Điểm & Bản Đồ</span>
-          </a>
+            <a
+              href="#venue"
+              className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white text-[#1E4D3A] font-bold text-xs sm:text-sm border border-[#1E4D3A] hover:bg-[#EAEFE6]/50 active:scale-95 transition-all text-center"
+            >
+              Địa Điểm & Bản Đồ
+            </a>
+          </div>
+
         </div>
 
       </div>

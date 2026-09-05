@@ -1,4 +1,4 @@
-import type { Config } from "tailwindcss";
+﻿import type { Config } from "tailwindcss";
 
 const config: Config = {
   content: [
@@ -11,6 +11,13 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        linh: {
+          bg: "#F7F7F2",
+          primary: "#1E4D3A",
+          sage: "#A7C49A",
+          dark: "#143729",
+          light: "#EAEFE6",
+        },
         navy: {
           900: "#070b19",
           800: "#0f172a",
@@ -24,6 +31,9 @@ const config: Config = {
           500: "#f59e0b",
           600: "#d97706",
         },
+      },
+      fontFamily: {
+        cormorant: ["'Cormorant Garamond'", "serif"],
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",

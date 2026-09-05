@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Lễ Tốt Nghiệp Đại Học - Thư Mời Tham Dự",
+  title: "Lễ Tốt Nghiệp - Đỗ Ngọc Linh | FPT University 2026",
   description:
-    "Trân trọng kính mời quý thầy cô, gia đình, bạn bè và đồng nghiệp đến tham dự Lễ tốt nghiệp đại học.",
+    "Thư mời tham dự Lễ tốt nghiệp đại học của Đỗ Ngọc Linh - Trường Đại học FPT Đà Nẵng.",
   openGraph: {
-    title: "Lễ Tốt Nghiệp Đại Học - Thư Mời Tham Dự",
+    title: "Lễ Tốt Nghiệp - Đỗ Ngọc Linh | FPT University 2026",
     description:
-      "Trân trọng kính mời quý thầy cô, gia đình, bạn bè và đồng nghiệp đến tham dự Lễ tốt nghiệp đại học.",
+      "Thư mời tham dự Lễ tốt nghiệp đại học của Đỗ Ngọc Linh - Trường Đại học FPT Đà Nẵng.",
     type: "website",
   },
 };
@@ -20,12 +20,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className="scroll-smooth">
-      <body className="bg-[#060913] text-slate-100 min-h-screen relative antialiased selection:bg-amber-500/30 selection:text-amber-300">
-        {/* Background ambient lighting glows */}
+      <body className="bg-[#F7F7F2] text-[#1E4D3A] min-h-screen relative antialiased selection:bg-[#A7C49A]/40 selection:text-[#1E4D3A]">
+        {/* Subtle decorative background ambient orbs */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-          <div className="absolute -top-40 -left-40 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[140px]" />
-          <div className="absolute top-1/3 -right-40 w-[600px] h-[600px] bg-amber-500/10 rounded-full blur-[160px]" />
-          <div className="absolute bottom-10 left-1/3 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[150px]" />
+          <div className="absolute -top-40 -left-40 w-[500px] h-[500px] bg-[#A7C49A]/20 rounded-full blur-[120px]" />
+          <div className="absolute top-1/2 -right-40 w-[500px] h-[500px] bg-[#A7C49A]/15 rounded-full blur-[130px]" />
+          <div className="absolute -bottom-20 left-1/3 w-[450px] h-[450px] bg-[#1E4D3A]/5 rounded-full blur-[120px]" />
         </div>
         {children}
       </body>

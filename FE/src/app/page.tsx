@@ -1,15 +1,15 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
-import LinhHeroSection from "@/components/LinhHeroSection";
-import LinhCountdownSection from "@/components/LinhCountdownSection";
+import LinhCoverSection from "@/components/LinhCoverSection";
 import InvitationCalendarCard from "@/components/InvitationCalendarCard";
+import LinhCountdownSection from "@/components/LinhCountdownSection";
+import LinhMomentsGallery from "@/components/LinhMomentsGallery";
 import LinhChapterQuote from "@/components/LinhChapterQuote";
 import LinhVenueLocation from "@/components/LinhVenueLocation";
 import LinhRsvpSection from "@/components/LinhRsvpSection";
 import LinhWishesGuestbook from "@/components/LinhWishesGuestbook";
-import MusicPlayer from "@/components/MusicPlayer";
 import { CeremonyInfo, SummaryStats } from "@/types";
 import { fetchCeremonyInfo, fetchSummaryStats } from "@/lib/api";
 import { GraduationCap, Heart } from "lucide-react";
@@ -40,10 +40,10 @@ export default function Home() {
 
   if (!ceremony) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#24426b]">
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F2]">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-full border-4 border-sky-300/30 border-t-sky-400 animate-spin" />
-          <p className="text-sm text-sky-100 font-serif tracking-wider">
+          <div className="w-12 h-12 rounded-full border-4 border-[#A7C49A] border-t-[#1E4D3A] animate-spin" />
+          <p className="text-sm text-[#1E4D3A] font-serif tracking-wider font-semibold">
             Đang tải thư mời tốt nghiệp...
           </p>
         </div>
@@ -55,54 +55,57 @@ export default function Home() {
   const linhCeremony: CeremonyInfo = {
     ...ceremony,
     graduateName:
-      ceremony.graduateName === "Nguyễn Văn Hoàng Phúc"
+      !ceremony.graduateName || ceremony.graduateName.includes("Hoàng Phúc")
         ? "Đỗ Ngọc Linh"
         : ceremony.graduateName,
   };
 
   return (
-    <main className="min-h-screen bg-[#24426b] text-slate-100 selection:bg-sky-500/30 selection:text-sky-200 relative font-sans">
-      {/* Top Navbar */}
+    <main className="min-h-screen bg-[#F7F7F2] text-[#1E4D3A] selection:bg-[#A7C49A]/40 selection:text-[#1E4D3A] relative font-sans">
+      {/* Fixed Top Navbar */}
       <Navbar ceremony={linhCeremony} />
 
-      {/* 1. Hero Section with Filmstrip Gallery, Floating Bubbles & Side Floating Action Pills */}
-      <LinhHeroSection ceremony={linhCeremony} stats={stats} />
+      {/* Phần 1 - Mở đầu: Cover Letter với linh_main.jpg & Các nút bay */}
+      <LinhCoverSection ceremony={linhCeremony} />
 
-      {/* 2. Countdown Timer Box + 2 Action Buttons */}
-      <LinhCountdownSection ceremony={linhCeremony} />
-
-      {/* 3. Invitation Calendar Card (Trân Trọng Kính Mời + Month Calendar) */}
+      {/* Phần 2 - Thư mời & Lịch: Thân Gửi & Lịch tháng 9/2026 */}
       <InvitationCalendarCard ceremony={linhCeremony} />
 
-      {/* 4. A Chapter Worth Remembering (Lời Tự Sự Của Linh) */}
+      {/* Phần 3 - Đếm ngược: 4 ô xanh sage & 2 nút bấm */}
+      <LinhCountdownSection ceremony={linhCeremony} />
+
+      {/* Phần 4 - Moments to Remember: Filmstrip Gallery với linh_1, 2, 3 */}
+      <LinhMomentsGallery ceremony={linhCeremony} />
+
+      {/* Phần 5 - Tâm thư: Cormorant Garamond italic */}
       <LinhChapterQuote ceremony={linhCeremony} />
 
-      {/* 5. Venue Location & Google Maps */}
+      {/* Phần 6 - Địa điểm & Google Maps */}
       <LinhVenueLocation ceremony={linhCeremony} />
 
-      {/* 6. RSVP Submission Form */}
+      {/* Phần 7 - Xác nhận tham dự (RSVP): Chỉ 2 mục Họ tên & Trạng thái */}
       <LinhRsvpSection ceremony={linhCeremony} onRsvpSuccess={loadData} />
 
-      {/* 7. Congratulatory Guestbook */}
+      {/* Phần 8 - Sổ lưu bút chúc mừng: Không bắt buộc, bỏ quan hệ */}
       <LinhWishesGuestbook />
 
       {/* Footer */}
-      <footer className="py-12 border-t border-white/10 bg-[#172c48] text-center relative z-10">
+      <footer className="py-12 border-t border-[#A7C49A]/30 bg-[#F2F2EC] text-center relative z-10">
         <div className="max-w-4xl mx-auto px-4">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-300 mb-4">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#EAEFE6] border border-[#A7C49A]/50 text-[#1E4D3A] mb-4 shadow-sm">
             <GraduationCap className="w-6 h-6" />
           </div>
 
-          <h3 className="text-xl font-serif font-bold text-white mb-2">
+          <h3 className="text-xl font-serif font-bold text-[#1E4D3A] mb-2">
             {linhCeremony.graduateName}
           </h3>
-          <p className="text-xs text-sky-200/70 mb-6 max-w-md mx-auto">
-            {linhCeremony.faculty || "Khoa Công nghệ thông tin"} • {linhCeremony.universityName || "Trường Đại học FPT Đà Nẵng"}
+          <p className="text-xs text-[#1E4D3A]/70 mb-6 max-w-md mx-auto font-medium">
+            {linhCeremony.universityName || "Trường Đại học FPT Đà Nẵng"} • Graduation Ceremony 2026
           </p>
 
-          <p className="text-xs text-sky-200/50 flex items-center justify-center gap-1">
+          <p className="text-xs text-[#1E4D3A]/60 flex items-center justify-center gap-1">
             <span>Thư mời tốt nghiệp lưu niệm với</span>
-            <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400 inline" />
+            <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 inline" />
             <span>dành tặng ngày Lễ Tốt Nghiệp 2026.</span>
           </p>
         </div>
