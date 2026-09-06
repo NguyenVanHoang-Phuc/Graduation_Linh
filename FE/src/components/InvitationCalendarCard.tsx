@@ -34,14 +34,12 @@ export default function InvitationCalendarCard({
         <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-[#1E4D3A]/5 rounded-full blur-2xl pointer-events-none" />
 
         {/* Top Header: THÂN GỬI */}
-        <h3 className="text-xs sm:text-sm font-extrabold tracking-[0.28em] text-[#1E4D3A] uppercase mb-1">
-          THÂN GỬI
-        </h3>
+        
 
         {/* Calligraphy / Elegant Recipient Text */}
         <div className="my-2">
           <h2 className="font-script text-3xl sm:text-5xl text-[#1E4D3A] leading-tight drop-shadow-sm font-normal py-1">
-            {guestQuery || "Những người Linh yêu mến"}
+            {guestQuery || "Bạn có một cuộc hẹn vào"}
           </h2>
         </div>
 
